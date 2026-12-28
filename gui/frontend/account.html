@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account &amp; History · LungGuard</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css?v=20261126">
+  <link rel="stylesheet" href="assets/auth.css?v=1">
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="logo" href="index.html" aria-label="LungGuard Home">
+        <img src="assets/logo.svg" alt="LungGuard">
+        <span>LungGuard</span>
+      </a>
+      <ul>
+        <li><a class="l" href="index.html">Overview</a></li>
+        <li><a class="l" href="analyze.html">Analyze</a></li>
+        <li><a class="l" href="models.html">Models</a></li>
+        <li><a class="l" href="results.html">Results</a></li>
+        <li><a class="l" href="method.html">Method</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+    <div class="wrap">
+      <div class="page-h">
+        <h1 id="welcome-title">Your Workspace</h1>
+        <p class="lead">Customize your Winkfold avatar and review every saved chest X-ray diagnosis, heatmap, and JSON record.</p>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="lg-stats-row">
+        <div class="card stat"><div class="num" id="st-total">0</div><p>Saved Scans</p></div>
+        <div class="card stat"><div class="num" id="st-normal" style="color:var(--normal)">0</div><p>Normal</p></div>
+        <div class="card stat"><div class="num" id="st-pneu" style="color:var(--pneu)">0</div><p>Pneumonia</p></div>
+        <div class="card stat"><div class="num" id="st-covid" style="color:var(--covid)">0</div><p>COVID-19</p></div>
+      </div>
+
+      <div class="lg-account-grid">
+        <!-- Left: Profile & Avatar Customizer -->
+        <div class="card" style="padding:1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h3 style="margin:0;">Profile &amp; avatar</h3>
+            <button type="button" class="lg-nav-btn lg-logout" id="acct-logout">Log out</button>
+          </div>
+
+          <div class="lg-avatar-stage" style="padding:1.25rem; flex-direction:row; text-align:left; gap:1rem;">
+            <div id="acct-avatar-mount"></div>
+            <div style="min-width:0;">
+              <div class="lg-seed-name" id="acct-name-disp" style="margin:0; font-size:1.25rem;">—</div>
+              <div class="lg-seed-sub" id="acct-email-disp" style="word-break:break-all;">—</div>
+            </div>
+          </div>
+
+          <div style="margin-top:1.1rem;">
+            <label class="lg-field-label" for="acct-name">Display name</label>
+            <input class="lg-input" id="acct-name" type="text">
+          </div>
+
+          <div style="margin-top:1rem;">
+            <span class="lg-field-label">Pack</span>
+            <div class="lg-pill-row" id="acct-packs"></div>
+          </div>
+
+          <div style="margin-top:1rem;">
+            <span class="lg-field-label">Shape</span>
+            <div class="lg-pill-row" id="acct-shapes"></div>
+          </div>
+
+          <div style="margin-top:1rem;">
+            <span class="lg-field-label">Palette</span>
+            <div class="lg-swatch-row" id="acct-palettes"></div>
+          </div>
+
+          <div style="margin-top:1.25rem; display:flex; align-items:center;">
+            <button type="button" class="btn" id="save-profile-btn">Save preferences</button>
+            <span class="lg-note-inline" id="save-note" hidden>Saved!</span>
+          </div>
+        </div>
+
+        <!-- Right: Saved X-Ray History -->
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+            <h2 style="margin:0;">Saved X-ray history</h2>
+            <div style="display:flex; gap:0.5rem;">
+              <button type="button" class="btn alt" id="refresh-btn">Refresh</button>
+              <a class="btn" href="/analyze.html">New scan</a>
+            </div>
+          </div>
+          <div id="hist-error" class="lg-notice err" hidden></div>
+          <div id="scan-list" class="lg-scan-list">
+            <div class="card" style="padding:2rem; text-align:center;"><p class="mute">Loading saved scans…</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><b>LungGuard</b> · Deep Learning Chest Radiograph Multi-Class Classification System</p>
+      <p>Research prototype only. Not a medical device.</p>
+    </div>
+  </footer>
+
+  <script src="assets/auth.js?v=1"></script>
+  <script>
+    (async () => {
+      const Auth = window.LGAuth;
+      const user = await Auth.requireAuth('/login.html');
+      if (!user) return;
+
+      document.getElementById('welcome-title').textContent = `Welcome back, ${user.name}`;
+      document.getElementById('acct-name-disp').textContent = user.name;
+      document.getElementById('acct-email-disp').textContent = user.email;
+      const nameInput = document.getElementById('acct-name');
+      nameInput.value = user.name;
+      document.getElementById('acct-logout').onclick = Auth.logout;
+
+      const prefs = {
+        variant: user.avatar_variant || 'bauhaus',
+        shape: user.avatar_shape || 'circle',
+        palette: user.avatar_palette || 'lungguard',
+      };
+
+      const avatarEl = Auth.createAvatarEl({
+        name: user.name,
+        variant: prefs.variant,
+        shape: prefs.shape,
+        palette: prefs.palette,
+        size: 68,
+        interactive: true,
+      });
+      document.getElementById('acct-avatar-mount').appendChild(avatarEl);
+
+      const syncPreview = () => {
+        const n = nameInput.value.trim() || user.name;
+        document.getElementById('acct-name-disp').textContent = n;
+        Auth.updateAvatarEl(avatarEl, { name: n, ...prefs });
+      };
+      nameInput.addEventListener('input', syncPreview);
+
+      const packRow = document.getElementById('acct-packs');
+      Auth.PACKS.forEach((p) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lg-pill' + (p.id === prefs.variant ? ' on' : '');
+        b.textContent = p.label;
+        b.onclick = () => {
+          prefs.variant = p.id;
+          packRow.querySelectorAll('.lg-pill').forEach((x) => x.classList.remove('on'));
+          b.classList.add('on');
+          syncPreview();
+        };
+        packRow.appendChild(b);
+      });
+
+      const shapeRow = document.getElementById('acct-shapes');
+      Auth.SHAPES.forEach((s) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lg-pill' + (s.id === prefs.shape ? ' on' : '');
+        b.textContent = s.label;
+        b.onclick = () => {
+          prefs.shape = s.id;
+          shapeRow.querySelectorAll('.lg-pill').forEach((x) => x.classList.remove('on'));
+          b.classList.add('on');
+          syncPreview();
+        };
+        shapeRow.appendChild(b);
+      });
+
+      const palRow = document.getElementById('acct-palettes');
+      Auth.PALETTES.forEach((pal) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.title = pal.label;
+        b.className = 'lg-swatch' + (pal.id === prefs.palette ? ' on' : '');
+        pal.colors.slice(0, 3).forEach((c) => {
+          const sp = document.createElement('span');
+          sp.style.background = c;
+          b.appendChild(sp);
+        });
+        b.onclick = () => {
+          prefs.palette = pal.id;
+          palRow.querySelectorAll('.lg-swatch').forEach((x) => x.classList.remove('on'));
+          b.classList.add('on');
+          syncPreview();
+        };
+        palRow.appendChild(b);
+      });
+
+      document.getElementById('save-profile-btn').onclick = async () => {
+        const note = document.getElementById('save-note');
+        try {
+          const res = await Auth.authFetch('/api/auth/profile', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: nameInput.value.trim() || user.name,
+              avatar_variant: prefs.variant,
+              avatar_shape: prefs.shape,
+              avatar_palette: prefs.palette,
+            }),
+          });
+          document.getElementById('welcome-title').textContent = `Welcome back, ${res.user.name}`;
+          note.hidden = false;
+          setTimeout(() => { note.hidden = true; }, 2200);
+          Auth.renderNavAuth();
+        } catch (err) {
+          alert(err.message);
+        }
+      };
+
+      const scanList = document.getElementById('scan-list');
+      const histError = document.getElementById('hist-error');
+      const detailCache = {};
+      let openId = null;
+
+      function fmtDate(iso) {
+        const d = new Date(iso);
+        return isNaN(d) ? iso : d.toLocaleString();
+      }
+
+      async function loadHistory() {
+        histError.hidden = true;
+        try {
+          const res = await Auth.authFetch('/api/history');
+          const items = res.items || [];
+          document.getElementById('st-total').textContent = items.length;
+          document.getElementById('st-normal').textContent = items.filter((i) => i.prediction === 'NORMAL').length;
+          document.getElementById('st-pneu').textContent = items.filter((i) => i.prediction === 'PNEUMONIA').length;
+          document.getElementById('st-covid').textContent = items.filter((i) => i.prediction === 'COVID19').length;
+
+          if (!items.length) {
+            scanList.innerHTML = `
+              <div class="card" style="padding:2.5rem; text-align:center;">
+                <h3>No saved scans yet</h3>
+                <p class="mute" style="margin:0.4rem auto 1.25rem;">Every chest X-ray you analyze while signed in will appear here with its Grad-CAM heatmap.</p>
+                <a class="btn" href="/analyze.html">Analyze an X-ray</a>
+              </div>`;
+            return;
+          }
+          renderItems(items);
+        } catch (err) {
+          histError.hidden = false;
+          histError.textContent = err.message;
+        }
+      }
+
+      function renderItems(items) {
+        scanList.innerHTML = '';
+        items.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'lg-scan-card';
+          const thumb = item.image_url || item.heatmap_url || '';
+          const isOpen = openId === item.id;
+
+          const head = document.createElement('div');
+          head.className = 'lg-scan-head';
+
+          const left = document.createElement('div');
+          left.className = 'lg-scan-left';
+
+          const thumbBtn = document.createElement('button');
+          thumbBtn.type = 'button';
+          thumbBtn.className = 'lg-scan-thumb';
+          thumbBtn.innerHTML = thumb
+            ? `<img src="${thumb}" alt="${item.filename}">`
+            : `<span style="color:#fff;font-size:0.75rem;">X-ray</span>`;
+          left.appendChild(thumbBtn);
+
+          const meta = document.createElement('div');
+          meta.style.minWidth = '0';
+          meta.innerHTML = `
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem;">
+              <span class="lg-scan-badge ${item.prediction}">${item.label}</span>
+              <span style="font-size:0.9rem;">${(item.confidence * 100).toFixed(1)}% confidence</span>
+              <span class="mute" style="font-size:0.82rem;">${item.model}</span>
+            </div>
+            <div style="color:var(--tx-title); margin-top:0.2rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.filename}</div>
+            <div class="mute" style="font-size:0.82rem; margin-top:0.1rem;">${fmtDate(item.created_at)}${item.inference_ms ? ' · ' + item.inference_ms + ' ms' : ''}</div>
+          `;
+          left.appendChild(meta);
+
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '0.45rem';
+          actions.style.alignItems = 'center';
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = isOpen ? 'btn' : 'btn alt';
+          toggleBtn.style.padding = '0.45rem 0.9rem';
+          toggleBtn.style.fontSize = '0.88rem';
+          toggleBtn.textContent = isOpen ? 'Hide details' : 'View details';
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'lg-icon-btn';
+          delBtn.title = 'Delete scan';
+          delBtn.setAttribute('aria-label', 'Delete scan');
+          delBtn.innerHTML = '✕';
+          delBtn.onclick = async () => {
+            try {
+              await Auth.authFetch(`/api/history/${item.id}`, { method: 'DELETE' });
+              if (openId === item.id) openId = null;
+              delete detailCache[item.id];
+              loadHistory();
+            } catch (err) {
+              alert(err.message);
+            }
+          };
+
+          actions.appendChild(toggleBtn);
+          actions.appendChild(delBtn);
+          head.appendChild(left);
+          head.appendChild(actions);
+          card.appendChild(head);
+
+          const detailWrap = document.createElement('div');
+          detailWrap.className = 'lg-scan-detail';
+          detailWrap.hidden = !isOpen;
+          card.appendChild(detailWrap);
+
+          const toggle = async () => {
+            if (openId === item.id) {
+              openId = null;
+              detailWrap.hidden = true;
+              toggleBtn.className = 'btn alt';
+              toggleBtn.textContent = 'View details';
+              return;
+            }
+            openId = item.id;
+            renderItems(items);
+          };
+          toggleBtn.onclick = toggle;
+          thumbBtn.onclick = toggle;
+
+          if (isOpen) {
+            fillDetail(detailWrap, item);
+          }
+
+          scanList.appendChild(card);
+        });
+      }
+
+      async function fillDetail(container, item) {
+        if (!detailCache[item.id]) {
+          container.innerHTML = '<p class="mute">Loading record…</p>';
+          try {
+            const res = await Auth.authFetch(`/api/history/${item.id}`);
+            detailCache[item.id] = res.item;
+          } catch (err) {
+            container.innerHTML = `<p style="color:var(--covid)">${err.message}</p>`;
+            return;
+          }
+        }
+        const d = detailCache[item.id];
+        container.innerHTML = '';
+
+        const bar = document.createElement('div');
+        bar.style.display = 'flex';
+        bar.style.justifyContent = 'space-between';
+        bar.style.alignItems = 'center';
+        bar.style.marginBottom = '0.85rem';
+        bar.innerHTML = `<span class="mute" style="font-size:0.9rem;">Saved record #${d.id}</span>`;
+        const dl = document.createElement('button');
+        dl.type = 'button';
+        dl.className = 'lg-pill';
+        dl.textContent = 'Download JSON';
+        dl.onclick = () => {
+          const blob = new Blob([JSON.stringify(d.result || d, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `lungguard-scan-${d.id}-${d.filename}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+        bar.appendChild(dl);
+        container.appendChild(bar);
+
+        if (d.image_url || d.heatmap_url) {
+          const imgs = document.createElement('div');
+          imgs.className = 'lg-detail-imgs';
+          if (d.image_url) {
+            imgs.innerHTML += `<figure class="lg-detail-fig"><a href="${d.image_url}" target="_blank"><img src="${d.image_url}" alt="Original X-ray"></a><figcaption>Original Chest X-ray</figcaption></figure>`;
+          }
+          if (d.heatmap_url) {
+            imgs.innerHTML += `<figure class="lg-detail-fig"><a href="${d.heatmap_url}" target="_blank"><img src="${d.heatmap_url}" alt="Grad-CAM Heatmap"></a><figcaption>Grad-CAM Attention Heatmap</figcaption></figure>`;
+          }
+          container.appendChild(imgs);
+        }
+
+        const pre = document.createElement('pre');
+        pre.className = 'lg-json-pre';
+        pre.textContent = JSON.stringify(d.result || d, null, 2);
+        container.appendChild(pre);
+      }
+
+      document.getElementById('refresh-btn').onclick = loadHistory;
+      loadHistory();
+    })();
+  </script>
+</body>
+</html>

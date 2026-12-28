@@ -35,6 +35,12 @@ gui/backend/models/*.pth
 *.log
 app.log
 nohup.out
+*.db
+*.db-wal
+*.db-shm
+gui/backend/uploads/
+.env.*
+!.env.example
 
 # Operating system artifacts
 .DS_Store

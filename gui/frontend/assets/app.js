@@ -25,12 +25,19 @@ const MODEL_NAMES = {
   mobilenet_v2: 'MobileNetV2'
 };
 
-const api = async (url, options) => {
-  const resp = await fetch(url, options);
+const api = async (url, options = {}) => {
+  const token = window.LGAuth?.getToken?.() || '';
+  const headers = Object.assign({}, options.headers || {});
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const resp = await fetch(url, Object.assign({}, options, { headers }));
   let data = null;
   try {
     data = await resp.json();
   } catch (e) {}
+  if (resp.status === 401 && url === '/api/predict') {
+    window.location.href = '/login.html?next=' + encodeURIComponent('/analyze.html');
+    throw new Error('Please sign in first.');
+  }
   if (!resp.ok) {
     throw new Error(data?.detail || `Request failed with status ${resp.status}`);
   }
@@ -325,7 +332,10 @@ if (dropZone) {
     }
 
     // Metadata & Warnings
-    $('#meta').textContent = `${res.inference_ms} ms · ${res.image.width}×${res.image.height}px · Processed in memory`;
+    const savedNote = res.saved_id
+      ? ` · Saved to history (#${res.saved_id}) — `
+      : '';
+    $('#meta').innerHTML = `${res.inference_ms} ms · ${res.image.width}×${res.image.height}px${savedNote}${res.saved_id ? '<a href="/account.html" style="color:var(--c-gold);text-decoration:underline;">View in Account</a>' : ' · Processed in memory'}`;
     $('#warns').innerHTML = (res.warnings || []).map(w => `<div class="warn">${w}</div>`).join('');
 
     emptyState.hidden = true;

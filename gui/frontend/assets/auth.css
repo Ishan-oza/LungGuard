@@ -1,0 +1,511 @@
+/* ==========================================================================
+   LungGuard — Auth, Winkfold Avatar & Scan History UI
+   Matches Day Theme Palette (#B08401, #D49E8D, #DED1BD, #FAF6F2, #683B2B)
+   ========================================================================== */
+
+.lg-auth-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 0.75rem;
+  flex-shrink: 0;
+}
+
+.lg-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.85rem 0.2rem 0.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-card);
+  color: var(--tx-title);
+  text-decoration: none;
+  font-size: 0.95rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.lg-user-chip:hover {
+  border-color: var(--c-gold);
+  box-shadow: var(--shadow-card);
+}
+
+.lg-user-chip .lg-chip-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--tx);
+  font-family: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.lg-nav-btn:hover {
+  border-color: var(--c-espresso);
+  background: var(--bg-subtle);
+}
+
+.lg-nav-btn.lg-logout:hover {
+  border-color: var(--covid);
+  background: var(--covid-bg);
+  color: var(--covid);
+}
+
+.lg-nav-btn.lg-signin {
+  background: var(--c-espresso);
+  border-color: var(--c-espresso);
+  color: var(--c-cream);
+}
+
+.lg-nav-btn.lg-signin:hover {
+  background: var(--tx-title);
+  border-color: var(--tx-title);
+  color: #fff;
+}
+
+/* Avatar wrapper fallback */
+.lg-avatar-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.lg-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-strong);
+  color: var(--tx-title);
+  font-size: 0.9em;
+}
+
+/* Auth & Login Layout */
+.lg-auth-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 2rem;
+  align-items: start;
+  margin-bottom: 3rem;
+}
+
+@media (max-width: 900px) {
+  .lg-auth-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lg-avatar-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2rem 1.5rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.lg-avatar-stage .lg-seed-name {
+  margin-top: 1rem;
+  font-size: 1.5rem;
+  color: var(--tx-title);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-avatar-stage .lg-seed-sub {
+  font-size: 0.9rem;
+  color: var(--tx-dim);
+  margin-top: 0.15rem;
+}
+
+.lg-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.lg-pill {
+  border: 1px solid var(--line-strong);
+  background: var(--bg-card);
+  color: var(--tx-muted);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.lg-pill:hover {
+  border-color: var(--c-espresso);
+  color: var(--tx-title);
+}
+
+.lg-pill.on {
+  background: var(--c-espresso);
+  border-color: var(--c-espresso);
+  color: var(--c-cream);
+}
+
+.lg-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.lg-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  cursor: pointer;
+  transition: transform 0.18s, border-color 0.18s;
+}
+
+.lg-swatch:hover {
+  transform: scale(1.1);
+}
+
+.lg-swatch.on {
+  border-color: var(--c-gold);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--c-cream), 0 0 0 4px var(--c-gold);
+}
+
+.lg-swatch span {
+  flex: 1;
+  height: 100%;
+}
+
+.lg-google-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 0.85rem 1.25rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: #FFFFFF;
+  color: var(--tx-title);
+  font-family: inherit;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.lg-google-btn:hover:not(:disabled) {
+  border-color: var(--c-espresso);
+  box-shadow: var(--shadow-hover);
+}
+
+.lg-google-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lg-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.4rem 0;
+  font-size: 0.88rem;
+  color: var(--tx-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.lg-divider::before,
+.lg-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.lg-field-label {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--tx-muted);
+  margin-bottom: 0.4rem;
+}
+
+.lg-input {
+  width: 100%;
+  padding: 0.75rem 0.95rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-card);
+  color: var(--tx-title);
+  font-family: inherit;
+  font-size: 1rem;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.lg-input:focus {
+  outline: none;
+  border-color: var(--c-gold);
+  box-shadow: 0 0 0 3px rgba(176, 132, 1, 0.15);
+}
+
+.lg-notice {
+  padding: 0.85rem 1rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--pneu-border);
+  background: var(--pneu-bg);
+  color: var(--tx-title);
+  font-size: 0.95rem;
+  margin-bottom: 1.15rem;
+}
+
+.lg-notice.err {
+  border-color: var(--covid-border);
+  background: var(--covid-bg);
+  color: var(--covid);
+}
+
+.lg-notice.ok {
+  border-color: var(--normal-border);
+  background: var(--normal-bg);
+  color: var(--normal);
+}
+
+.lg-otp-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.lg-otp-box {
+  height: 3.1rem;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.35rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg-card);
+  color: var(--tx-title);
+}
+
+.lg-otp-box:focus {
+  outline: none;
+  border-color: var(--c-gold);
+  box-shadow: 0 0 0 3px rgba(176, 132, 1, 0.16);
+}
+
+/* Account Page */
+.lg-stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+@media (max-width: 780px) {
+  .lg-stats-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lg-account-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+  margin-bottom: 3rem;
+}
+
+@media (max-width: 960px) {
+  .lg-account-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lg-scan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.lg-scan-card {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.lg-scan-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  flex-wrap: wrap;
+}
+
+.lg-scan-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.lg-scan-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: #1A1412;
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+.lg-scan-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lg-scan-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+}
+
+.lg-scan-badge.NORMAL {
+  color: var(--normal);
+  background: var(--normal-bg);
+  border-color: var(--normal-border);
+}
+
+.lg-scan-badge.PNEUMONIA {
+  color: var(--pneu);
+  background: var(--pneu-bg);
+  border-color: var(--pneu-border);
+}
+
+.lg-scan-badge.COVID19 {
+  color: var(--covid);
+  background: var(--covid-bg);
+  border-color: var(--covid-border);
+}
+
+.lg-scan-detail {
+  border-top: 1px solid var(--line);
+  background: var(--bg-subtle);
+  padding: 1.2rem 1.25rem;
+}
+
+.lg-detail-imgs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 600px) {
+  .lg-detail-imgs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lg-detail-fig {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 0.5rem;
+}
+
+.lg-detail-fig img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #1A1412;
+  display: block;
+}
+
+.lg-detail-fig figcaption {
+  font-size: 0.85rem;
+  color: var(--tx-dim);
+  text-align: center;
+  margin-top: 0.35rem;
+}
+
+.lg-json-pre {
+  max-height: 280px;
+  overflow: auto;
+  padding: 0.9rem 1rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: #2B1A13;
+  color: #FAF6F2;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  white-space: pre;
+}
+
+.lg-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-card);
+  color: var(--tx-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.lg-icon-btn:hover {
+  border-color: var(--covid);
+  background: var(--covid-bg);
+  color: var(--covid);
+}
+
+.lg-note-inline {
+  font-size: 0.9rem;
+  color: var(--normal);
+  margin-left: 0.5rem;
+}

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · LungGuard</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css?v=20261126">
+  <link rel="stylesheet" href="assets/auth.css?v=1">
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="logo" href="index.html" aria-label="LungGuard Home">
+        <img src="assets/logo.svg" alt="LungGuard">
+        <span>LungGuard</span>
+      </a>
+      <ul>
+        <li><a class="l" href="index.html">Overview</a></li>
+        <li><a class="l" href="analyze.html">Analyze</a></li>
+        <li><a class="l" href="models.html">Models</a></li>
+        <li><a class="l" href="results.html">Results</a></li>
+        <li><a class="l" href="method.html">Method</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main>
+    <div class="wrap">
+      <div class="page-h">
+        <h1>Sign in to LungGuard</h1>
+        <p class="lead">Create a passwordless profile to analyze chest X-rays and keep every diagnostic report and Grad-CAM heatmap saved in your history.</p>
+      </div>
+
+      <div class="lg-auth-grid">
+        <!-- Left: Live Interactive Winkfold Avatar -->
+        <div class="card" style="padding:1.5rem;">
+          <div class="lg-avatar-stage">
+            <div id="avatar-mount"></div>
+            <div class="lg-seed-name" id="seed-preview">LungGuard Clinician</div>
+            <div class="lg-seed-sub" id="seed-sub">Interactive Winkfold Avatar · updates as you type</div>
+          </div>
+
+          <div style="margin-top:1.25rem;">
+            <span class="lg-field-label">Avatar pack</span>
+            <div class="lg-pill-row" id="pack-picks"></div>
+          </div>
+
+          <div style="margin-top:1.1rem;">
+            <span class="lg-field-label">Shape</span>
+            <div class="lg-pill-row" id="shape-picks"></div>
+          </div>
+
+          <div style="margin-top:1.1rem;">
+            <span class="lg-field-label">Palette</span>
+            <div class="lg-swatch-row" id="palette-picks"></div>
+          </div>
+        </div>
+
+        <!-- Right: Google Sign-In + Passwordless Email Link / Fallback OTP -->
+        <div class="card" style="padding:2rem;">
+          <div id="reason-banner" class="lg-notice" hidden>
+            Please sign in before analyzing a chest X-ray.
+          </div>
+          <div id="status-box" class="lg-notice" hidden role="status"></div>
+
+          <!-- Firebase Google Sign-In -->
+          <div id="google-wrap" hidden>
+            <button type="button" id="google-btn" class="lg-google-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.27 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A11.98 11.98 0 0 0 0 12c0 1.93.46 3.77 1.29 5.38l3.98-3.09z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75z"/>
+              </svg>
+              <span id="google-btn-text">Continue with Google</span>
+            </button>
+            <div class="lg-divider">or email link</div>
+          </div>
+
+          <!-- Step 1: Enter email -->
+          <form id="email-form">
+            <label class="lg-field-label" for="email-input">Email address</label>
+            <input class="lg-input" id="email-input" type="email" autocomplete="email" placeholder="doctor@hospital.org" required>
+            <p class="mute" style="font-size:0.88rem; margin-top:0.45rem;" id="email-hint">
+              We will send a passwordless sign-in link — no password required.
+            </p>
+            <button type="submit" class="btn" id="send-btn" style="width:100%; margin-top:1.1rem;">Send sign-in link</button>
+          </form>
+
+          <!-- Step 2a: Link sent (Firebase) -->
+          <div id="link-sent-box" hidden style="text-align:center; padding:1rem 0;">
+            <h3>Check your inbox</h3>
+            <p class="mute" id="link-sent-msg" style="margin:0.5rem auto 1.25rem; max-width:400px;"></p>
+            <button type="button" class="btn alt" id="link-back-btn">Use another email</button>
+          </div>
+
+          <!-- Step 2b: Local Email OTP fallback (when Firebase isn't configured) -->
+          <form id="otp-form" hidden>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.9rem;">
+              <span class="mute" id="otp-target"></span>
+              <button type="button" class="lg-pill" id="otp-change-btn">Change email</button>
+            </div>
+            <div id="dev-otp-box" class="lg-notice" hidden></div>
+            <div id="otp-name-wrap" style="margin-bottom:0.9rem;" hidden>
+              <label class="lg-field-label" for="otp-name">Display name (optional)</label>
+              <input class="lg-input" id="otp-name" type="text" placeholder="e.g. Dr. Ishan Oza">
+            </div>
+            <label class="lg-field-label">6-digit verification code</label>
+            <div class="lg-otp-row" id="otp-inputs"></div>
+            <button type="submit" class="btn" id="verify-btn" style="width:100%; margin-top:1.1rem;">Verify &amp; sign in</button>
+          </form>
+
+          <p class="fine" style="margin-top:1.5rem;">
+            Saved chest X-ray analyses and Grad-CAM heatmaps are stored locally in <code>lungguard.db</code>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><b>LungGuard</b> · Deep Learning Chest Radiograph Multi-Class Classification System</p>
+      <p>Research prototype only. Not a medical device.</p>
+    </div>
+  </footer>
+
+  <script src="assets/auth.js?v=1"></script>
+  <script type="module">
+    const Auth = window.LGAuth;
+    const params = new URLSearchParams(window.location.search);
+    const nextUrl = params.get('next') && params.get('next').startsWith('/') ? params.get('next') : '/analyze.html';
+    const EMAIL_KEY = 'lungguard_email_link_addr';
+
+    const state = {
+      variant: 'bauhaus',
+      shape: 'circle',
+      palette: 'lungguard',
+      email: '',
+      firebaseConfigured: false,
+      fbAuth: null,
+      fbMod: null,
+    };
+
+    const statusBox = document.getElementById('status-box');
+    const reasonBanner = document.getElementById('reason-banner');
+    if (params.get('next')) reasonBanner.hidden = false;
+
+    const showStatus = (msg, kind = 'info') => {
+      if (!msg) { statusBox.hidden = true; return; }
+      statusBox.hidden = false;
+      statusBox.className = 'lg-notice' + (kind === 'err' ? ' err' : kind === 'ok' ? ' ok' : '');
+      statusBox.textContent = msg;
+    };
+
+    // Mount live interactive Winkfold avatar
+    const mount = document.getElementById('avatar-mount');
+    const seedPreview = document.getElementById('seed-preview');
+    const avatarEl = Auth.createAvatarEl({
+      name: 'LungGuard Clinician',
+      variant: state.variant,
+      shape: state.shape,
+      palette: state.palette,
+      size: 148,
+      interactive: true,
+      reaction: 'curious',
+    });
+    mount.appendChild(avatarEl);
+
+    function syncAvatar(reaction) {
+      const seed = state.email.trim() || 'LungGuard Clinician';
+      seedPreview.textContent = seed;
+      Auth.updateAvatarEl(avatarEl, {
+        name: seed,
+        variant: state.variant,
+        shape: state.shape,
+        palette: state.palette,
+        reaction,
+      });
+    }
+
+    // Build pack, shape & palette pickers
+    const packRow = document.getElementById('pack-picks');
+    Auth.PACKS.forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lg-pill' + (p.id === state.variant ? ' on' : '');
+      b.textContent = p.label;
+      b.onclick = () => {
+        state.variant = p.id;
+        packRow.querySelectorAll('.lg-pill').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+        syncAvatar();
+      };
+      packRow.appendChild(b);
+    });
+
+    const shapeRow = document.getElementById('shape-picks');
+    Auth.SHAPES.forEach((s) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lg-pill' + (s.id === state.shape ? ' on' : '');
+      b.textContent = s.label;
+      b.onclick = () => {
+        state.shape = s.id;
+        shapeRow.querySelectorAll('.lg-pill').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+        syncAvatar();
+      };
+      shapeRow.appendChild(b);
+    });
+
+    const palRow = document.getElementById('palette-picks');
+    Auth.PALETTES.forEach((pal) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.title = pal.label;
+      b.className = 'lg-swatch' + (pal.id === state.palette ? ' on' : '');
+      pal.colors.slice(0, 3).forEach((c) => {
+        const sp = document.createElement('span');
+        sp.style.background = c;
+        b.appendChild(sp);
+      });
+      b.onclick = () => {
+        state.palette = pal.id;
+        palRow.querySelectorAll('.lg-swatch').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+        syncAvatar();
+      };
+      palRow.appendChild(b);
+    });
+
+    const emailInput = document.getElementById('email-input');
+    emailInput.addEventListener('input', () => {
+      state.email = emailInput.value;
+      syncAvatar('curious');
+    });
+
+    // Redirect immediately if already logged in
+    const existingUser = await Auth.getUser();
+    if (existingUser) {
+      window.location.replace(nextUrl);
+    }
+
+    // Build 6 OTP digit inputs for local fallback
+    const otpWrap = document.getElementById('otp-inputs');
+    const digitEls = [];
+    for (let i = 0; i < 6; i++) {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'numeric';
+      inp.maxLength = 6;
+      inp.className = 'lg-otp-box';
+      inp.setAttribute('aria-label', `Digit ${i + 1}`);
+      inp.addEventListener('input', () => {
+        const clean = inp.value.replace(/\D/g, '');
+        if (clean.length > 1) {
+          clean.slice(0, 6).split('').forEach((ch, j) => {
+            if (digitEls[j]) digitEls[j].value = ch;
+          });
+          digitEls[Math.min(5, clean.length - 1)].focus();
+          return;
+        }
+        inp.value = clean;
+        if (clean && i < 5) digitEls[i + 1].focus();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && i > 0) digitEls[i - 1].focus();
+      });
+      otpWrap.appendChild(inp);
+      digitEls.push(inp);
+    }
+
+    // Exchange Firebase ID token with LungGuard backend
+    async function exchangeFirebase(idToken, customName) {
+      const res = await fetch('/api/auth/firebase', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_token: idToken,
+          name: customName || undefined,
+          avatar_variant: state.variant,
+          avatar_shape: state.shape,
+          avatar_palette: state.palette,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.detail || 'Sign in failed.');
+      Auth.setToken(data.token);
+      syncAvatar('delight');
+      showStatus('Signed in! Redirecting…', 'ok');
+      setTimeout(() => { window.location.href = nextUrl; }, 450);
+    }
+
+    // Load Firebase public config from backend
+    try {
+      const cfg = await fetch('/api/config').then((r) => r.json());
+      if (cfg.firebaseConfigured && cfg.firebase) {
+        const [{ initializeApp }, fbAuthMod] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+        ]);
+        const app = initializeApp(cfg.firebase);
+        const fbAuth = fbAuthMod.getAuth(app);
+        const googleProvider = new fbAuthMod.GoogleAuthProvider();
+        googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+        state.firebaseConfigured = true;
+        state.fbAuth = fbAuth;
+        state.fbMod = fbAuthMod;
+        window.__lgFirebaseSignOut = () => fbAuthMod.signOut(fbAuth);
+
+        document.getElementById('google-wrap').hidden = false;
+        document.getElementById('google-btn').onclick = async () => {
+          showStatus('');
+          const btn = document.getElementById('google-btn');
+          const txt = document.getElementById('google-btn-text');
+          btn.disabled = true;
+          txt.textContent = 'Opening Google…';
+          try {
+            const cred = await fbAuthMod.signInWithPopup(fbAuth, googleProvider);
+            const idToken = await cred.user.getIdToken();
+            await exchangeFirebase(idToken);
+          } catch (err) {
+            showStatus(err.message || 'Google Sign-In failed.', 'err');
+            btn.disabled = false;
+            txt.textContent = 'Continue with Google';
+          }
+        };
+
+        // Finish email link sign-in if user clicked the link
+        if (fbAuthMod.isSignInWithEmailLink(fbAuth, window.location.href)) {
+          let savedEmail = localStorage.getItem(EMAIL_KEY) || '';
+          if (!savedEmail) savedEmail = window.prompt('Confirm your email to complete sign in:') || '';
+          if (savedEmail) {
+            showStatus('Verifying sign-in link…');
+            try {
+              const cred = await fbAuthMod.signInWithEmailLink(fbAuth, savedEmail.trim(), window.location.href);
+              localStorage.removeItem(EMAIL_KEY);
+              const idToken = await cred.user.getIdToken();
+              await exchangeFirebase(idToken);
+            } catch (err) {
+              showStatus(err.message || 'Email link verification failed.', 'err');
+            }
+          }
+        }
+      } else {
+        document.getElementById('email-hint').textContent = 'Demo mode: we will display a 6-digit email OTP right here.';
+        document.getElementById('send-btn').textContent = 'Send 6-digit OTP';
+      }
+    } catch {
+      document.getElementById('send-btn').textContent = 'Send 6-digit OTP';
+    }
+
+    // Email submit handler (Firebase Email Link OR Local OTP)
+    document.getElementById('email-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showStatus('');
+      const email = emailInput.value.trim().toLowerCase();
+      if (!email || !email.includes('@')) return showStatus('Please enter a valid email address.', 'err');
+      state.email = email;
+      const sendBtn = document.getElementById('send-btn');
+      sendBtn.disabled = true;
+
+      try {
+        if (state.firebaseConfigured && state.fbAuth) {
+          await state.fbMod.sendSignInLinkToEmail(state.fbAuth, email, {
+            url: `${window.location.origin}/login.html?next=${encodeURIComponent(nextUrl)}`,
+            handleCodeInApp: true,
+          });
+          localStorage.setItem(EMAIL_KEY, email);
+          document.getElementById('email-form').hidden = true;
+          document.getElementById('google-wrap').hidden = true;
+          document.getElementById('link-sent-msg').textContent = `Open the link we emailed to ${email} on this device to sign in.`;
+          document.getElementById('link-sent-box').hidden = false;
+        } else {
+          const res = await fetch('/api/auth/otp/request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.detail || 'Could not send OTP.');
+          document.getElementById('email-form').hidden = true;
+          document.getElementById('otp-form').hidden = false;
+          document.getElementById('otp-target').textContent = `Sent to ${data.masked_email}`;
+          document.getElementById('otp-name-wrap').hidden = data.is_existing_user;
+          if (data.dev_otp) {
+            const devBox = document.getElementById('dev-otp-box');
+            devBox.hidden = false;
+            devBox.innerHTML = `Local demo OTP: <b>${data.dev_otp}</b> `;
+            const fillBtn = document.createElement('button');
+            fillBtn.type = 'button';
+            fillBtn.className = 'lg-pill';
+            fillBtn.style.marginLeft = '0.5rem';
+            fillBtn.textContent = 'Fill code';
+            fillBtn.onclick = () => {
+              data.dev_otp.split('').forEach((ch, idx) => { if (digitEls[idx]) digitEls[idx].value = ch; });
+              digitEls[5].focus();
+            };
+            devBox.appendChild(fillBtn);
+          }
+          syncAvatar('sleepy');
+          digitEls[0].focus();
+        }
+      } catch (err) {
+        showStatus(err.message || 'Could not continue.', 'err');
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('link-back-btn').onclick = () => {
+      document.getElementById('link-sent-box').hidden = true;
+      document.getElementById('email-form').hidden = false;
+      if (state.firebaseConfigured) document.getElementById('google-wrap').hidden = false;
+    };
+
+    document.getElementById('otp-change-btn').onclick = () => {
+      document.getElementById('otp-form').hidden = true;
+      document.getElementById('email-form').hidden = false;
+      showStatus('');
+    };
+
+    document.getElementById('otp-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showStatus('');
+      const code = digitEls.map((el) => el.value).join('');
+      if (code.length !== 6) return showStatus('Please enter all 6 digits.', 'err');
+      const vBtn = document.getElementById('verify-btn');
+      vBtn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/otp/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: state.email,
+            code,
+            name: document.getElementById('otp-name').value.trim() || undefined,
+            avatar_variant: state.variant,
+            avatar_shape: state.shape,
+            avatar_palette: state.palette,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.detail || 'Invalid OTP.');
+        Auth.setToken(data.token);
+        syncAvatar('delight');
+        showStatus('Verified! Redirecting…', 'ok');
+        setTimeout(() => { window.location.href = nextUrl; }, 450);
+      } catch (err) {
+        showStatus(err.message || 'Verification failed.', 'err');
+      } finally {
+        vBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
